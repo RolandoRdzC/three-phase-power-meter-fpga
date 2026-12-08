@@ -1,0 +1,18 @@
+Ref,Qué es,Cara,Nota
+J1,Header macho 2x13 2.54 mm,abajo (pines hacia abajo),
+U1,MCP3204-CI/P (DIP-14),arriba,
+J4,"Bornera 2 pines 5.08 mm (MKDS 1,5/2)",arriba,
+J5,"Bornera 2 pines 5.08 mm (MKDS 1,5/2)",arriba,
+J3,Header macho 1x3 2.54 mm,abajo (pines hacia abajo),
+K1,Relevador 5 V 10 A RAS-0510 (o SRD-05VDC-SL-C),"abajo (cuerpo abajo, se suelda arriba)",Cara inferior; las patas se sueldan arriba (quita la LCD)
+J6,"Bornera 3 pines 5.08 mm (MKDS 1,5/3)",arriba,
+J2,Header hembra 1x16 2.54 mm,arriba,
+RV1,Trimpot 10k 3386C-1-103 (o 3362P-1-103),arriba,
+J7,Header macho 1x8 2.54 mm,abajo (pines hacia abajo),
+TP1,Lazo de prueba 1 mm,abajo (pines hacia abajo),
+TP15,Lazo de prueba 1 mm,abajo (pines hacia abajo),
+TP16,Lazo de prueba 1 mm,abajo (pines hacia abajo),
+—,4 separadores M2.5 macho-hembra de 11 mm + 4 tornillos M2.5 x 5,arriba,LCD (H1-H4): el macho atraviesa la placa; el tornillo va por el agujero de la LCD
+—,4 separadores M2.5 hembra-hembra de 30 mm,abajo,patas: se enroscan en el macho del separador de 11 mm
+—,4 separadores M2.5 x 20 mm + 8 tornillos M2.5 x 5,abajo,ZMPT101B (H5-H8)
+—,Header macho 1x16 en la LCD,LCD,si tu LCD no lo trae soldado

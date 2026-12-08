@@ -1,0 +1,4 @@
+(version 1)
+(rule "Linea entre si"
+  (condition "A.NetClass == 'Linea' && B.NetClass == 'Linea'")
+  (constraint clearance (min 2mm)))

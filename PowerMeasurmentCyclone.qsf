@@ -1,0 +1,192 @@
+# ==============================================================================
+# QUARTUS SETTINGS FILE (.qsf) - CYCLONE IV EP4CE6E22C8N (MASTER TEMPLATE)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. IDENTIFICACIÓN DEL DISPOSITIVO Y PROYECTO
+# ------------------------------------------------------------------------------
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE6E22C8
+set_global_assignment -name TOP_LEVEL_ENTITY powermeasurment 
+
+# ------------------------------------------------------------------------------
+# 2. ARCHIVOS FUENTE
+# ------------------------------------------------------------------------------
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+
+# ------------------------------------------------------------------------------
+# 3. CONFIGURACIÓN ELÉCTRICA Y DE COMPILACIÓN
+# ------------------------------------------------------------------------------
+set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
+set_global_assignment -name NOMINAL_CORE_SUPPLY_VOLTAGE 1.2V
+set_global_assignment -name PARTITION_NETLIST_TYPE SOURCE -section_id Top
+set_global_assignment -name PARTITION_FITTER_PRESERVATION_LEVEL PLACEMENT_AND_ROUTING -section_id Top
+set_global_assignment -name PARTITION_COLOR 16764057 -section_id Top
+
+# ==============================================================================
+# 4. DICCIONARIO DE PINES FÍSICOS (PLACA GENÉRICA NEGRA EP4CE6)
+#    Descomenta (quita el #) de los pines que vayas a usar en tu proyecto.
+# ==============================================================================
+
+# --- RELOJ PRINCIPAL (50 MHz) ---
+set_location_assignment PIN_23 -to CLK
+
+# El botón de RST físico inferior
+set_location_assignment PIN_25 -to RST
+
+# ------------------------------------------------------------------------------
+# PowerMeter v3 por el header amarillo P1 (2x19) de la RZ-EasyFPGA.
+# J1 (columnas 3 a 13, pines 5 a 26) entra en P1 columna por columna y EN EL
+# MISMO ORDEN, empezando en la columna 7/10 de P1 (la 11/24 queda libre: el
+# pin 24 es una entrada de reloj, no puede ser salida). Nones de J1 en la fila
+# de arriba (7, 2, 144...) y pares en la de abajo (10, 3, 1...).
+# Aparte, 3 cables sueltos: J1-1 -> 5V, J1-3 -> 3.3V, J1-2 -> GND.
+#
+#   J1  senal         P1   |  J1  senal        P1
+#    5  LCD_RS         7   |   6  LCD_EN       10
+#    7  LCD_DATA[0]    2   |   8  LCD_DATA[1]   3
+#    9  LCD_DATA[2]  144   |  10  LCD_DATA[3]   1
+#   11  LCD_DATA[4]  142   |  12  LCD_DATA[5] 143
+#   13  LCD_DATA[6]  138   |  14  LCD_DATA[7] 141
+#   15  GND          136   |  16  CS          137
+#   17  SCLK         133   |  18  GND         135
+#   19  MOSI         129   |  20  MISO        132
+#   21  RELAY        127   |  22  FAULT_RESET 128
+#   23  LED_G        125   |  24  LED_Y       126
+#   25  LED_R        121   |  26  GND         124
+#
+# 136, 135 y 124 reciben GND y quedan sin usar. Del 121 al 137 son pines del
+# display de 7 segmentos de la tarjeta: muestra basura (cosmetico), y como
+# 135/136 quedan en GND sus digitos se quedan encendidos. El socket LCD de la
+# tarjeta debe ir vacio. LCD_RW (siempre '0') va a un pin sin conectar.
+# ------------------------------------------------------------------------------
+set_location_assignment PIN_7 -to LCD_RS
+set_location_assignment PIN_106 -to LCD_RW
+set_location_assignment PIN_10 -to LCD_EN
+
+# Bus de Datos de 8 bits
+set_location_assignment PIN_2 -to LCD_DATA[0]
+set_location_assignment PIN_3 -to LCD_DATA[1]
+set_location_assignment PIN_144 -to LCD_DATA[2]
+set_location_assignment PIN_1 -to LCD_DATA[3]
+set_location_assignment PIN_142 -to LCD_DATA[4]
+set_location_assignment PIN_143 -to LCD_DATA[5]
+set_location_assignment PIN_138 -to LCD_DATA[6]
+set_location_assignment PIN_141 -to LCD_DATA[7]
+
+# --- BOTONES Y ALARMAS ---
+set_location_assignment PIN_128 -to FAULT_RESET
+
+# --- PUERTO SERIAL (UART) ---
+set_location_assignment PIN_114 -to TX_PIN
+set_location_assignment PIN_115 -to RX_PIN
+
+# --- LEDS DE ESTADO  ---
+set_location_assignment PIN_125 -to LED_G
+set_location_assignment PIN_126 -to LED_Y
+set_location_assignment PIN_121 -to LED_R
+
+# --- PINES GPIO --------
+# ADC MCP3204 
+set_location_assignment PIN_137 -to CS
+set_location_assignment PIN_132 -to MISO
+# Pull-up en MISO: si el ADC no esta poblado/conectado el pin no flota
+# (un MISO flotante se lee como ruido y produce muestras basura).
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to MISO
+set_location_assignment PIN_129 -to MOSI
+set_location_assignment PIN_133 -to SCLK
+
+# Relay 
+set_location_assignment PIN_127 -to RELAY
+
+# Los pines 136, 135 y 124 reciben GND de J1: sin usar, entrada con pull-up debil.
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED WITH WEAK PULL-UP"
+
+# Los 4 botones de usuario (Activos en BAJO)
+# set_location_assignment PIN_88 -to KEY[1]
+# set_location_assignment PIN_89 -to KEY[2]
+# set_location_assignment PIN_90 -to KEY[3]
+# set_location_assignment PIN_91 -to KEY[4]
+
+# --- LEDS INTEGRADOS (Activos en BAJO) ---
+# set_location_assignment PIN_87 -to LED[1]
+# set_location_assignment PIN_86 -to LED[2]
+# set_location_assignment PIN_85 -to LED[3]
+# set_location_assignment PIN_84 -to LED[4]
+
+# --- BUZZER (Zumbador Activo en ALTO) ---
+# set_location_assignment PIN_110 -to BUZZER
+
+# --- DISPLAY DE 7 SEGMENTOS (4 Dígitos, Ánodo Común) ---
+# Múltiplex de dígitos (Selección)
+# set_location_assignment PIN_133 -to DIG[1]
+# set_location_assignment PIN_135 -to DIG[2]
+# set_location_assignment PIN_136 -to DIG[3]
+# set_location_assignment PIN_137 -to DIG[4]
+# Segmentos (A-G y Punto Decimal)
+# set_location_assignment PIN_128 -to SEG_A
+# set_location_assignment PIN_121 -to SEG_B
+# set_location_assignment PIN_125 -to SEG_C
+# set_location_assignment PIN_129 -to SEG_D
+# set_location_assignment PIN_132 -to SEG_E
+# set_location_assignment PIN_126 -to SEG_F
+# set_location_assignment PIN_124 -to SEG_G
+# set_location_assignment PIN_127 -to SEG_DP
+
+# --- PUERTO VGA ---
+# set_location_assignment PIN_101 -to VGA_HSYNC
+# set_location_assignment PIN_103 -to VGA_VSYNC
+# set_location_assignment PIN_104 -to VGA_B
+# set_location_assignment PIN_105 -to VGA_G
+# set_location_assignment PIN_106 -to VGA_R
+
+# --- PUERTO PS/2 (Teclado/Mouse) ---
+# set_location_assignment PIN_119 -to PS2_CLK
+# set_location_assignment PIN_120 -to PS2_DAT
+
+# --- RECEPTOR INFRARROJO (IR) ---
+# set_location_assignment PIN_100 -to IR_RX
+
+# --- MEMORIA EEPROM (I2C) ---
+# set_location_assignment PIN_99 -to I2C_SCL
+# set_location_assignment PIN_98 -to I2C_SDA
+
+# --- CABEZALES DE EXPANSIÓN GPIO (Pines libres para cables Dupont) ---
+# HEADER IZQUIERDO (Algunos pines disponibles)
+# set_location_assignment PIN_28 -to GPIO_L[0]
+# set_location_assignment PIN_30 -to GPIO_L[1]
+# set_location_assignment PIN_31 -to GPIO_L[2]
+# set_location_assignment PIN_32 -to GPIO_L[3]
+# set_location_assignment PIN_33 -to GPIO_L[4]
+# set_location_assignment PIN_34 -to GPIO_L[5]
+# set_location_assignment PIN_38 -to GPIO_L[6]
+# set_location_assignment PIN_39 -to GPIO_L[7]
+
+# HEADER DERECHO (Algunos pines disponibles)
+# set_location_assignment PIN_114 -to GPIO_R[0]  
+# set_location_assignment PIN_115 -to GPIO_R[1]  
+# set_location_assignment PIN_112 -to GPIO_R[2]
+# set_location_assignment PIN_113 -to GPIO_R[3]
+# set_location_assignment PIN_111 -to GPIO_R[4]
+
+# ------------------------------------------------------------------------------
+# CIERRE DE PARTICIÓN
+# ------------------------------------------------------------------------------
+set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+set_global_assignment -name SDC_FILE PowerMeasurmentCyclone.sdc
+
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"
+set_global_assignment -name VHDL_FILE src/Acquisition_Sequencer.vhd
+set_global_assignment -name VHDL_FILE src/DC_Bias_Removal.vhd
+set_global_assignment -name VHDL_FILE src/LCD_Controller.vhd
+set_global_assignment -name VHDL_FILE src/Limit_RX.vhd
+set_global_assignment -name VHDL_FILE src/MCP3204_SPI.vhd
+set_global_assignment -name VHDL_FILE src/Measurement_Scaler.vhd
+set_global_assignment -name VHDL_FILE src/Phase_Delay.vhd
+set_global_assignment -name VHDL_FILE src/Power_MAC_Engine.vhd
+set_global_assignment -name VHDL_FILE src/PowerMeasurment.vhd
+set_global_assignment -name VHDL_FILE src/Power_Supervisor.vhd
+set_global_assignment -name VHDL_FILE src/Telemetry_TX.vhd
+set_global_assignment -name VHDL_FILE src/UART_RS232.vhd

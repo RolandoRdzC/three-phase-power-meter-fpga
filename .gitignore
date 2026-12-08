@@ -1,0 +1,16 @@
+db/
+incremental_db/
+output_files/
+sim_build/
+*.qws
+*.rpt
+*.summary
+*.smsg
+*.done
+*.jdi
+*.pin
+*.chm
+__pycache__/
+*.kicad_prl
+*-backups/
+fp-info-cache

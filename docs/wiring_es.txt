@@ -1,0 +1,221 @@
+PM1 - Conexiones y seguridad
+============================
+
+Este documento explica como se conecta la placa PowerMeter v3 a la
+tarjeta FPGA (RZ-EasyFPGA, Cyclone IV), como se conecta el serial a la
+PC y que cuidados hay que tener con la parte que va a la linea.
+Todos los numeros de pin de la FPGA son los que vienen impresos en la
+tarjeta, junto a cada pin del header.
+
+
+1. ADAPTADOR SERIAL (PC <-> FPGA)
+---------------------------------
+
+Los dos pines estan en el header amarillo P1 de la FPGA, en la columna
+114/115:
+
+    Adaptador      FPGA
+    TX        ->   pin 115 (fila de abajo, es el RX de la FPGA)
+    RX        ->   pin 114 (fila de arriba, es el TX de la FPGA)
+    GND       ->   cualquier GND de la tarjeta
+
+TX y RX van cruzados. El VCC del adaptador no se conecta, porque la
+tarjeta tiene su propia alimentacion.
+
+El adaptador tiene que trabajar a 3.3 V (CH340, CP2102 o FTDI con el
+jumper en 3.3V). Uno de 5 V o un RS-232 con conector DB9 puede danar
+la FPGA.
+
+La velocidad es 115200 baudios, 8N1. En PowerMonitor.exe solo se elige
+el puerto COM.
+
+Si el programa se queda en "sin datos", lo mas probable es que TX y RX
+esten invertidos. Hay que intercambiarlos.
+
+
+2. PLACA POWERMETER (J1) -> FPGA (header P1)
+--------------------------------------------
+
+J1 es el header de 2x13 que sale por abajo de la placa. Mirando la placa
+por abajo, el pin 1 es el del pad cuadrado. Los pines nones (1, 3, 5...)
+estan en una fila y los pares (2, 4, 6...) en la otra.
+
+a) Alimentacion: 3 cables sueltos
+
+    J1 pin 1   ->   5V    de P1
+    J1 pin 3   ->   3.3V  de P1
+    J1 pin 2   ->   GND   de P1 (ultima columna)
+
+Antes de encender hay que revisar dos veces que 5V y 3.3V no esten
+invertidos.
+
+b) Senales: un bloque en orden
+
+Los pines 5 al 26 de J1 van al header P1 columna por columna, en el
+mismo orden, empezando en la columna 7/10 de P1. La columna 11/24 queda
+libre. Los nones de J1 van a la fila de arriba de P1 y los pares a la de
+abajo:
+
+    P1 arriba:  [11]   7   2  144 142 138 136 133 129 127 125 121
+    J1 nones:     -    5   7   9  11  13  15  17  19  21  23  25
+
+    P1 abajo:   [24]  10   3   1  143 141 137 135 132 128 126 124
+    J1 pares:     -    6   8  10  12  14  16  18  20  22  24  26
+
+La misma conexion, senal por senal:
+
+    J1  Senal          P1   |  J1  Senal          P1
+     5  LCD_RS          7   |   6  LCD_EN         10
+     7  LCD_D0          2   |   8  LCD_D1          3
+     9  LCD_D2        144   |  10  LCD_D3          1
+    11  LCD_D4        142   |  12  LCD_D5        143
+    13  LCD_D6        138   |  14  LCD_D7        141
+    15  GND           136   |  16  ADC_CS        137
+    17  ADC_SCLK      133   |  18  GND           135
+    19  ADC_MOSI      129   |  20  ADC_MISO      132
+    21  RELAY         127   |  22  FAULT_RESET   128
+    23  LED_G         125   |  24  LED_Y         126
+    25  LED_R         121   |  26  GND           124
+
+c) Tierras extra
+
+J1 tiene 5 pines de GND (2, 4, 15, 18 y 26) y en la placa estan todos
+unidos, asi que con uno basta. Conectar mas ayuda a que las senales
+lleguen limpias por los duponts. Los pines 15, 18 y 26 caen en pines de
+la FPGA que el diseno no usa, asi que se pueden dejar ahi o llevar a
+otros GND de la tarjeta. Si se pasan a otro GND, los huecos 136, 135 y
+124 de P1 se quedan vacios.
+
+d) Cosas a revisar en la tarjeta FPGA
+
+- El socket LCD de la tarjeta (el conector negro de arriba) tiene que
+  ir vacio, porque comparte pines con este bloque.
+- El display de 7 segmentos de la tarjeta va a mostrar numeros sin
+  sentido. Es normal: usa los mismos pines que la LCD.
+- El boton de falla es SW1 de la placa PowerMeter. Los botones de la
+  tarjeta FPGA no hacen nada.
+
+
+3. LOS DEMAS CONECTORES DE LA PLACA
+-----------------------------------
+
+J3 (1x3, por abajo) -> modulo ZMPT
+    pin 1  GND     -> GND del modulo
+    pin 2  V_RAW   -> OUT del modulo
+    pin 3  5V      -> VCC del modulo
+    El orden de los pines cambia entre modulos. Hay que guiarse por lo
+    que dice impreso el modulo, no por la posicion.
+
+Bornera azul del ZMPT -> DOS FASES del motor (~229 V fase-fase)
+    El firmware esta en modo fase-fase (V_LINEA = true en
+    src/PowerMeasurment.vhd): el ZMPT va entre L1 y L2, no a neutro.
+    Las dos puntas son fase, asi que cada una lleva su fusible de 0.5 A
+    y una resistencia de 300 kohm (THT de pelicula metalica, 1/4 W o
+    mas; 270k o 330k tambien sirven) en serie, entre el fusible y la
+    bornera. Cada resistencia se suelda en linea con su cable y se cubre
+    con termofit, sin metal expuesto.
+
+    Por que: el modulo trae por dentro una resistencia SMD de 820 kohm
+    (codigo 824). Con 229 V le quedarian 324 V pico, y una 1206 aguanta
+    unos 200 V. Con las dos de 300k el total es 1.42 Mohm: a la SMD le
+    tocan 187 V pico y la corriente del ZMPT queda en 0.161 mA, la misma
+    que tenia a 132 V fase-neutro. Cada 300k lleva 48 V y 8 mW.
+
+    Si el ZMPT va a fase-neutro (132 V, firmware PM1_fase_neutro.jic) no
+    hacen falta: a la SMD le tocan 187 V pico. Solo va el fusible en la
+    fase.
+    Conviene tomarlas del lado de la linea del contactor (bornes 1/L1 y
+    3/L2), para que el voltaje se vea aunque el motor este parado.
+    El trimpot del modulo se ajusta para que la LCD marque lo mismo que
+    el multimetro entre esas dos fases (ver seccion 5).
+
+J4 (I1) y J5 (I2) -> sensores de corriente SCT-013
+    pin 1  senal (I1_RAW / I2_RAW)
+    pin 2  BIAS1 / BIAS2
+    En el plug de 3.5 mm del SCT la bobina va entre la punta y el cuerpo.
+    El anillo de en medio no se usa. El SCT abraza un solo conductor; si
+    abraza el cable completo, las corrientes se cancelan y la lectura es 0.
+    SCT1 (J4) va en L1, una de las dos fases del ZMPT. SCT2 (J5) va en L3,
+    la fase que NO esta en el ZMPT. Las flechas hacia el motor.
+
+J6 (bornera de 3) -> salida del rele
+    De izquierda a derecha: NC, COM, NO.
+    En reposo COM-NC esta cerrado y en falla se abre. Para cortar el
+    contactor se usan COM y NC, en serie con el boton de paro.
+
+
+4. SEGURIDAD: LA PARTE QUE VA A LA LINEA
+----------------------------------------
+
+J6 lleva el voltaje del circuito de control del contactor (127/220 VAC).
+En la placa, esa parte se limita a J6, las tres pistas de la cara de
+abajo y los contactos del rele. La bornera azul del ZMPT tambien va a la
+red: esta entre dos fases (~229 V).
+
+El aislamiento es basico, no reforzado; el del rele y el del ZMPT son
+del mismo nivel. Por eso:
+
+- No toques la placa ni cambies cables con el contactor energizado o con
+  el ZMPT enchufado.
+- Conecta y desconecta la bornera del ZMPT y J6 siempre sin energia, y
+  aisla bien los hilos sueltos antes de energizar.
+- Ajusta el trimpot del ZMPT y sus tornillos sin energia.
+- La FPGA va conectada a la PC por USB mientras se mide.
+- Antes de conectar J6 a la linea, revisa con el multimetro que haya
+  continuidad entre COM y NC con el rele en reposo, y que no la haya
+  entre COM y NO.
+
+Para alargar la vida de los contactos del rele se puede poner un
+supresor RC (por ejemplo 0.1 uF X2 + 100 ohm) en la bobina del
+contactor, del lado del tablero.
+
+
+5. PRIMERA MEDICION CON EL MOTOR
+--------------------------------
+
+La FPGA usa el metodo de los dos vatimetros con el voltaje V_L1-L2
+medido. El voltaje V_L3-L2 lo reconstruye retrasando 120 grados el
+medido, asi que asume voltajes balanceados y un orden de fases.
+
+a) Voltaje. Calibra con el armado final (con las resistencias de 300k
+   puestas) y al voltaje real de operacion; un solo punto basta porque
+   el ZMPT es lineal. La LCD debe marcar LO MISMO que el multimetro
+   medido entre los dos cables que van al ZMPT (L1 y L2 en fase-fase,
+   F y N en fase-neutro). No se multiplica por nada.
+   Con el motor parado y el contactor energizado, compara V en
+   la LCD contra el multimetro entre L1 y L2. Si no coincide, desenergiza,
+   gira un poco el trimpot del ZMPT y vuelve a medir. Para la diferencia
+   final (pocos volts) usa "Ajuste fino" en PowerMonitor. Si V deja de
+   subir aunque gires el trimpot, la salida del modulo se esta saturando:
+   regresalo. Ya ajustado, en TP9 el multimetro en AC marca unos
+   0.6 V; si pasa de 0.7 V el modulo esta cerca de saturar.
+
+b) Corriente. Con el motor girando, I1 e I2 deben salir casi iguales y
+   coincidir con una pinza amperimetrica.
+
+c) Potencia. Con el motor en vacio el factor de potencia es bajo
+   (0.2-0.3), asi que P sale chica aunque la corriente sea alta. Una
+   referencia: P = 1.73 x V x I x fp.
+
+   Lo que marca P               Causa                 Arreglo (sin energia)
+   ---------------------------  --------------------  ----------------------------
+   positiva y razonable         bien conectado        nada
+   casi 0 con I1 e I2 normales  orden de fases        pasar el 2o cable del ZMPT
+                                invertido             a L3 y el SCT2 a L2
+   igual pero negativa          ZMPT al reves         intercambiar sus 2 cables
+   negativa o rara (otro valor) un SCT al reves       voltear ese SCT
+
+   No se arregla intercambiando fases del motor: eso cambia su sentido
+   de giro.
+
+La proteccion compara el valor absoluto de la potencia contra el
+limite, asi que con un SCT al reves sigue disparando cuando la carga
+pasa el limite, pero la lectura no sirve.
+
+Con la carga parada la potencia oscila alrededor de 0 W (puede marcar
+-1 W por ruido). Es normal y no dispara el rele.
+
+En el arranque directo el motor jala de 6 a 8 veces su corriente
+durante menos de un segundo. Antes de arrancar pon una consigna alta y
+bajala ya con el motor en regimen; recuerda que la tarjeta arranca con
+1500 W cada vez que se enciende.
